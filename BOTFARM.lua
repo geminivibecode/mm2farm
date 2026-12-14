@@ -5,6 +5,8 @@ end
 
 local players = game:GetService("Players")
 local runService = game:GetService("RunService")
+local virtualUser = game:GetService("VirtualUser")
+local starterGui = game:GetService("StarterGui")
 
 -- Garante que o LocalPlayer já foi criado antes de continuar
 while not players.LocalPlayer do
@@ -16,8 +18,34 @@ local localPlayer = players.LocalPlayer
 local cooldown = 2.50 -- Tempo de espera em baixo do mapa (2.50 segundos)
 local profundidadeEspera = 10 -- Fica 10 studs mesmo por baixo da moeda
 getgenv().MM2UnderMapFarm = true -- Muda para false para desligar
+getgenv().AntiAFK = true -- Muda para false se quiseres desligar o Anti-AFK
 
 local targetCFrame = nil
+
+-- Função para mostrar notificação no canto inferior direito
+local function sendNotification(title, text)
+    pcall(function()
+        starterGui:SetCore("SendNotification", {
+            Title = title,
+            Text = text,
+            Duration = 5
+        })
+    end)
+end
+
+-- Ativa e notifica o estado do Anti-AFK
+if getgenv().AntiAFK then
+    sendNotification("Sistema Anti-AFK", "Anti-AFK Ligado!")
+    
+    localPlayer.Idled:Connect(function()
+        if getgenv().AntiAFK then
+            virtualUser:CaptureController()
+            virtualUser:ClickButton2(Vector2.new())
+        end
+    end)
+else
+    sendNotification("Sistema Anti-AFK", "Anti-AFK Desligado!")
+end
 
 -- 1. Remove todas as animações do personagem (sempre que nascer ou mudar de round)
 local function removeAnimations(character)
