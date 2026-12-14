@@ -7,6 +7,7 @@ local players = game:GetService("Players")
 local runService = game:GetService("RunService")
 local virtualUser = game:GetService("VirtualUser")
 local starterGui = game:GetService("StarterGui")
+local lighting = game:GetService("Lighting")
 
 -- Garante que o LocalPlayer já foi criado antes de continuar
 while not players.LocalPlayer do
@@ -19,6 +20,7 @@ local cooldown = 2.50 -- Tempo de espera em baixo do mapa (2.50 segundos)
 local profundidadeEspera = 10 -- Fica 10 studs mesmo por baixo da moeda
 getgenv().MM2UnderMapFarm = true -- Muda para false para desligar
 getgenv().AntiAFK = true -- Muda para false se quiseres desligar o Anti-AFK
+getgenv().FPSBoost = true -- Muda para false se quiseres manter os gráficos normais
 
 local targetCFrame = nil
 
@@ -31,6 +33,34 @@ local function sendNotification(title, text)
             Duration = 5
         })
     end)
+end
+
+-- Sistema de FPS Boost (Otimiza gráficos sem estragar a jogabilidade)
+if getgenv().FPSBoost then
+    pcall(function()
+        lighting.GlobalShadows = false
+        lighting.FogEnd = 9e9
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+
+        for _, v in pairs(lighting:GetChildren()) do
+            if v:IsA("PostEffect") or v:IsA("BlurEffect") or v:IsA("SunRaysEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("DepthOfFieldEffect") then
+                v.Enabled = false
+            end
+        end
+
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                obj.Material = Enum.Material.SmoothPlastic
+                obj.Reflectance = 0
+                obj.CastShadow = false
+            elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                obj:Destroy()
+            elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                obj.Enabled = false
+            end
+        end
+    end)
+    sendNotification("FPS Boost", "FPS Boost Ligado!")
 end
 
 -- Ativa e notifica o estado do Anti-AFK
@@ -63,7 +93,6 @@ local function removeAnimations(character)
             for _, track in pairs(animator:GetPlayingAnimationTracks()) do
                 track:Stop(0)
             end
-            -- Impede que qualquer animação de queda/voo toque enquanto estás debaixo do mapa
             animator.AnimationPlayed:Connect(function(track)
                 track:Stop(0)
             end)
