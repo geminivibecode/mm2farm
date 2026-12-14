@@ -21,6 +21,8 @@ local profundidadeEspera = 10 -- Fica 10 studs mesmo por baixo da moeda
 getgenv().MM2UnderMapFarm = true -- Muda para false para desligar
 getgenv().AntiAFK = true -- Muda para false se quiseres desligar o Anti-AFK
 getgenv().FPSBoost = true -- Muda para false se quiseres manter os gráficos normais
+getgenv().FPSLocker = true -- Ativa/desativa o limite de FPS
+getgenv().TargetFPS = 60 -- Define o FPS desejado (ex: 30, 60, 120, 240, 999)
 
 local targetCFrame = nil
 
@@ -35,32 +37,72 @@ local function sendNotification(title, text)
     end)
 end
 
--- Sistema de FPS Boost (Otimiza gráficos sem estragar a jogabilidade)
+-- Sistema de FPS Locker (Trava o FPS no valor escolhido)
+if getgenv().FPSLocker then
+    if setfpscap then
+        setfpscap(getgenv().TargetFPS)
+        sendNotification("FPS Locker", "FPS travado em " .. tostring(getgenv().TargetFPS) .. " FPS!")
+    else
+        sendNotification("FPS Locker", "Executor não suporta setfpscap!")
+    end
+end
+
+-- Função que limpa e otimiza qualquer objeto/mapa novo
+local function optimizeObject(obj)
+    if obj:IsA("BasePart") then
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.Reflectance = 0
+        obj.CastShadow = false
+        if obj:IsA("MeshPart") then
+            obj.TextureID = "" -- Remove texturas 3D pesadas
+        end
+    elseif obj:IsA("Decal") or obj:IsA("Texture") or obj:IsA("SurfaceAppearance") then
+        obj:Destroy()
+    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Beam") then
+        obj.Enabled = false
+    elseif obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+        obj.Enabled = false
+    end
+end
+
+-- Sistema de FPS Boost Ultra (Otimiza o jogo inteiro e mapas futuros)
 if getgenv().FPSBoost then
     pcall(function()
         lighting.GlobalShadows = false
         lighting.FogEnd = 9e9
+        lighting.Brightness = 1
         settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
 
+        -- Desativa terreno complexo (água/relva 3D)
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 0
+            terrain.Decoration = false
+        end
+
+        -- Desativa efeitos de iluminação e céu pesado
         for _, v in pairs(lighting:GetChildren()) do
-            if v:IsA("PostEffect") or v:IsA("BlurEffect") or v:IsA("SunRaysEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("DepthOfFieldEffect") then
+            if v:IsA("PostEffect") or v:IsA("BlurEffect") or v:IsA("SunRaysEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("DepthOfFieldEffect") or v:IsA("Atmosphere") then
                 v.Enabled = false
             end
         end
 
+        -- Otimiza tudo o que já existe no mapa
         for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("BasePart") then
-                obj.Material = Enum.Material.SmoothPlastic
-                obj.Reflectance = 0
-                obj.CastShadow = false
-            elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                obj:Destroy()
-            elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-                obj.Enabled = false
-            end
+            optimizeObject(obj)
         end
+
+        -- Otimiza automaticamente os novos mapas quando o round mudar
+        workspace.DescendantAdded:Connect(function(newObj)
+            if getgenv().FPSBoost then
+                optimizeObject(newObj)
+            end
+        end)
     end)
-    sendNotification("FPS Boost", "FPS Boost Ligado!")
+    sendNotification("FPS Boost Ultra", "Otimização máxima ativada!")
 end
 
 -- Ativa e notifica o estado do Anti-AFK
