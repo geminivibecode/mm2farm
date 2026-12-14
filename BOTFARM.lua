@@ -45,8 +45,6 @@ if getgenv().FPSLocker then
     if setfpscap then
         setfpscap(getgenv().TargetFPS)
         sendNotification("FPS Locker", "FPS travado em " .. tostring(getgenv().TargetFPS) .. " FPS!")
-    else
-        sendNotification("FPS Locker", "Executor não suporta setfpscap!")
     end
 end
 
@@ -96,8 +94,6 @@ if getgenv().AntiAFK then
             virtualUser:ClickButton2(Vector2.new())
         end
     end)
-else
-    sendNotification("Sistema Anti-AFK", "Anti-AFK Desligado!")
 end
 
 -- Remover Animações
@@ -133,11 +129,30 @@ local function isBagFull()
     if mainGui then
         local coinBag = mainGui:FindFirstChild("CoinBag", true)
         if coinBag and coinBag.Visible then
-            local fullLabel = coinBag:FindFirstChild("Full", true)
-            if fullLabel and fullLabel.Visible then return true end
+            for _, obj in pairs(coinBag:GetDescendants()) do
+                if obj:IsA("TextLabel") and obj.Visible then
+                    local txt = string.upper(obj.Text)
+                    if string.find(txt, "FULL") or txt == "40" or txt == "50" then
+                        return true
+                    end
+                end
+            end
         end
     end
     return false
+end
+
+-- Força o Reset com Notificação
+local function forceReset(character, humanoid)
+    targetCFrame = nil
+    sendNotification("Auto Farm MM2", "Bolsa Cheia! A reiniciar...")
+    task.wait(0.8)
+    if humanoid then humanoid.Health = 0 end
+    if character then
+        character:BreakJoints()
+        local head = character:FindFirstChild("Head")
+        if head then head:Destroy() end
+    end
 end
 
 local function isStrictlyInRound()
@@ -184,12 +199,10 @@ task.spawn(function()
             local character = localPlayer.Character
             local humanoid = character and character:FindFirstChildOfClass("Humanoid")
             if isBagFull() then
-                if getgenv().ResetOnFull and humanoid and humanoid.Health > 0 then
-                    targetCFrame = nil
-                    task.wait(0.8)
-                    humanoid.Health = 0
+                if getgenv().ResetOnFull then
+                    forceReset(character, humanoid)
                 end
-                task.wait(1)
+                task.wait(1.5)
             else
                 local coinContainer = getCoinContainer()
                 local rootPart = character and character:FindFirstChild("HumanoidRootPart")
